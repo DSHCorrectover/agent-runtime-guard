@@ -142,18 +142,27 @@ Background: [CCS 7-dimension draft](https://datatracker.ietf.org/doc/draft-corre
 
 ## Commercial
 
-| Offering | Price (USD) |
-|----------|-------------|
-| Runtime intercept + Ed25519 receipts (this package) | **Free** |
-| Config / bundle scan ([correctover-scan](https://github.com/DSHCorrectover/correctover-scan)) | **Free** |
-| Standard human audit (CCS-mapped, evidence-grade) | **$2,500** |
-| Deep audit + PoC + remediation roadmap | **$8,000+** |
-| Private deploy / integration support | **$5,000** |
-| Annual retainer (monitoring + emergency) | **$25,000/yr** |
+**Free tools are the top of funnel. Paid work is the product.**
 
-Formal quote follows written scoping (async email only). Contact: **wangguigui@correctover.com**
+| Offering | Public anchor (USD) | Notes |
+|----------|---------------------|-------|
+| Runtime intercept + Ed25519 receipts (this package) | **Free** | npx, zero deps, offline receipts |
+| Config / bundle scan ([correctover-scan](https://github.com/DSHCorrectover/correctover-scan)) | **Free** | Local, SARIF, OWASP AISVS |
+| Standard human audit (CCS-mapped, evidence-grade) | **$2,500** | Written scoping required |
+| Deep audit + PoC + remediation roadmap | **$8,000+** | Written scoping required |
+| Private deploy / integration support | **$5,000** | Written scoping required |
+| Annual retainer (monitoring + emergency) | **$25,000/yr** | Written scoping required |
 
-GTM: [correctover-gtm.pages.dev](https://correctover-gtm.pages.dev/)
+**How we sell (monetization rules):**
+- Public numbers above are **lead filters and anchors only**. Formal quote is always after written scoping (async email).
+- 1:1 commercial quotes follow the internal PRICE-CARD (higher-ticket T1/T2/T3 tracks). We never discount below card without explicit owner approval.
+- Zero phone / zero calendar. All communication is async email. If a prospect asks for a call, reply: “We work fully async — email is faster and leaves a complete record.”
+- Payment details are given only after signed scope / SOW. Never on public pages or first-touch emails.
+
+**Contact for formal quote / scoping:**  
+**wangguigui@correctover.com**
+
+Subject line suggestion: `CCS audit scoping — [your stack / MCP surface]`
 
 ---
 
