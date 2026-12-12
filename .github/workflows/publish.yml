@@ -58,9 +58,16 @@ jobs:
         with:
           node-version: '18'
           registry-url: 'https://registry.npmjs.org'
-      - name: Publish
+      - name: Publish (an existing version is reported and skipped, never re-published)
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
-        run: npm publish --access public
+        run: |
+          set -euo pipefail
+          PKG=node -p "require('./package.json').name"
+          VER=node -p "require('./package.json').version"
+          if npm view "$PKG@$VER" version >/dev/null 2>&1; then
+            echo "already on npm: $PKG@$VER — not publishing again"; exit 0
+          fi
+          npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Dry run
@@ -105,9 +112,16 @@ jobs:
           rm -rf dsh
       - name: Verify test suite still passes after rewrite
         run: node test/run-tests.js
-      - name: Publish
+      - name: Publish (an existing version is reported and skipped, never re-published)
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
-        run: npm publish --access public
+        run: |
+          set -euo pipefail
+          PKG=node -p "require('./package.json').name"
+          VER=node -p "require('./package.json').version"
+          if npm view "$PKG@$VER" version >/dev/null 2>&1; then
+            echo "already on npm: $PKG@$VER — not publishing again"; exit 0
+          fi
+          npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Dry run
@@ -118,17 +132,24 @@ jobs:
   # 发布到 MCP 官方 Registry（OIDC，无需任何长期密钥）
   # ---------------------------------------------------------------------------
   publish-mcp-registry:
-    needs: test
+    # After npm, never in parallel: the registry validates that the npm version
+    # in server.json exists (parallel publish raced in run 42469480594).
+    needs: [test, publish-agent-runtime-guard]
     runs-on: ubuntu-latest
     if: ${{ github.event_name == 'push' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install mcp-publisher
         run: |
-          curl -sL --retry 3 \
+          set -euo pipefail
+          mkdir -p /tmp/pub
+          curl -fsSL --retry 3 \
             "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" \
-            | tar xz mcp-publisher
-          chmod +x mcp-publisher
+            -o /tmp/pub/pub.tgz
+          test -s /tmp/pub/pub.tgz
+          tar xzf /tmp/pub/pub.tgz -C "$GITHUB_WORKSPACE" mcp-publisher
+          test -x "$GITHUB_WORKSPACE/mcp-publisher"
+          chmod +x "$GITHUB_WORKSPACE/mcp-publisher"
       - name: Publish server.json
         run: |
           ./mcp-publisher login github-oidc
