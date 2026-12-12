@@ -1,6 +1,6 @@
 # Agent Runtime Guard
 
-[**Commercial verification engagements — USD 8,000–15,000, court-ready dossier**](https://dshcorrectover.github.io/correctover-recovery-admission/services.html) · [**Independent audit & conformance**](https://dshcorrectover.github.io/correctover-recovery-admission/services.html)
+[**Commercial verification engagements — court-ready dossier**](https://dshcorrectover.github.io/correctover-recovery-admission/services.html) · [**Independent audit & conformance**](https://dshcorrectover.github.io/correctover-recovery-admission/services.html)
 
 [![IETF Internet-Draft](https://img.shields.io/badge/IETF-draft--correctover--ccs-blue)](https://datatracker.ietf.org/doc/draft-correctover-ccs/)
 [![npm version](https://img.shields.io/npm/v/agent-runtime-guard.svg)](https://www.npmjs.com/package/agent-runtime-guard)
@@ -82,6 +82,8 @@ npx correctover-scan --demo
 | Credential leak | API keys / secrets in args or tool output |
 | Prompt injection | “ignore previous instructions” in tool results |
 | Parameter drift | plan `amount:100`, execute `amount:10000` |
+| Destructive delete | `rm -rf ~`, `rm -rf C:/Users/ADMINI~1` (8.3 short name of a profile folder), `C:/`, `/`, `/etc` — as **single statements**, in sh, PowerShell and cmd |
+| Scope violation | a sub-agent whose `caller.scopes` has no `delete` issuing any delete command |
 
 ---
 
@@ -146,17 +148,17 @@ Background: [CCS 7-dimension draft](https://datatracker.ietf.org/doc/draft-corre
 
 **Free tools are the top of funnel. Paid work is the product.**
 
-| Offering | Public anchor (USD) | Notes |
-|----------|---------------------|-------|
+| Offering | Availability | Notes |
+|----------|-------------|-------|
 | Runtime intercept + Ed25519 receipts (this package) | **Free** | npx, zero deps, offline receipts |
 | Config / bundle scan ([correctover-scan](https://github.com/DSHCorrectover/correctover-scan)) | **Free** | Local, SARIF, OWASP AISVS |
-| Standard human audit (CCS-mapped, evidence-grade) | **$2,500** | Written scoping required |
-| Deep audit + PoC + remediation roadmap | **$8,000+** | Written scoping required |
-| Private deploy / integration support | **$5,000** | Written scoping required |
-| Annual retainer (monitoring + emergency) | **$25,000/yr** | Written scoping required |
+| Standard human audit (CCS-mapped, evidence-grade) | Priced per scope | Written scoping required |
+| Deep audit + PoC + remediation roadmap | Priced per scope | Written scoping required |
+| Private deploy / integration support | Priced per scope | Written scoping required |
+| Annual retainer (monitoring + emergency) | Priced per scope | Written scoping required |
 
 **How we sell (monetization rules):**
-- Public numbers above are **lead filters and anchors only**. Formal quote is always after written scoping (async email).
+- List prices are not published here; the current price list lives on the [services page](https://dshcorrectover.github.io/correctover-recovery-admission/services.html). Formal quote is always after written scoping (async email).
 - 1:1 commercial quotes follow the internal PRICE-CARD (higher-ticket T1/T2/T3 tracks). We never discount below card without explicit owner approval.
 - Zero phone / zero calendar. All communication is async email. If a prospect asks for a call, reply: “We work fully async — email is faster and leaves a complete record.”
 - Payment details are given only after signed scope / SOW. Never on public pages or first-touch emails.
@@ -194,6 +196,32 @@ npx -y agent-runtime-guard
 ### 与「发现类」工具的关系
 
 发现类回答「有哪些 Agent」。我们回答「这一次调用能不能执行，并留下证据」。可并存。
+
+---
+
+## Destructive-path rule (deterministic, no model)
+
+Anchor: a public incident ([anthropics/claude-code#99198](https://github.com/anthropics/claude-code/issues/99198)) in which a sub-agent launched for a "read-only research" task ran a command starting with `rm -rf` on the 8.3 short name of the user's profile folder. Before this rule existed, this package denied that compound command only through its command-separator heuristic; **nine single-statement forms of the same delete were allowed** (measured 2026-12-12: short name, long name, `~`, `$HOME`, drive root, `/`, PowerShell, cmd, argv array).
+
+What is denied now, independent of separators:
+
+- a recursive delete whose target is a profile folder root — long name (`C:/Users/alice`, `/home/alice`, `/Users/alice`) or 8.3 short name (`C:/Users/ADMINI~1`)
+- `~`, `$HOME`, `${HOME}`, `%USERPROFILE%`, `%HOMEPATH%` themselves
+- filesystem roots (`/`, `C:/`, `C:\.`) and system trees with their children (`/etc`, `/usr`, `C:\Windows`, …)
+- a target containing `..` that does not resolve inside the declared workspace
+
+Policy knobs (`policy` argument): `cwd` and `workspace` let `..` targets be resolved and allowed when they land inside the workspace; `allow_parent_traversal: true` relaxes only the generic `../` string heuristic. Defaults stay fail-closed.
+
+Sub-agent scope: if `caller.scopes` is an array (e.g. `["read"]`) and does not contain `"delete"`, **any** delete command is denied with `scope_violation`. This is how a harness makes a "read-only" brief true at the enforcement point instead of trusting the brief. Note the trust boundary: the harness must pass the sub-agent's own scopes; a sub-agent that inherits its parent's identity and scopes is not constrained by this.
+
+Stated limits — text analysis only:
+- variable targets (`rm -rf $S/x`) and paths built at runtime are not resolved;
+- `shutil.rmtree("…")` is matched only with a literal string argument;
+- symlinks, junctions and other reparse points are not resolved — the executor must still canonicalize on the real filesystem before acting;
+- scope covers delete commands only, not file writes;
+- terminating a backend's process tree on "stop" is not this package's job (it runs no commands); see [agent-runtime-proxy](https://github.com/DSHCorrectover/agent-runtime-proxy).
+
+Vectors live in `test/run-tests.js`; every row above is asserted there.
 
 ---
 

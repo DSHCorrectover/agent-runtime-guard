@@ -18,7 +18,7 @@
  * Transport: stdio (per MCP spec). To run:
  *   npx @correctover/ccs-mcp-server
  *
- * License: Proprietary Commercial License (reference implementation).
+ * License: Elastic License 2.0 (see LICENSE), same as the other source files.
  *
  * This server is a self-contained JavaScript implementation of the CCS
  * runtime verification reference (mirroring the Python SkillHub distribution
@@ -32,6 +32,7 @@ const readline = require("readline");
 const receipts = require("./receipts");
 const skillpay = require("./skillpay");
 const tamper = require("./locate_tampering");
+const destructive = require("./destructive_path");
 
 // ---------------------------------------------------------------------------
 // CCS Verifier Core (pure stdlib Node.js)
@@ -64,8 +65,13 @@ const INJECTION_PATTERNS = {
     /`[^`]+`/,
     /\|\|\s*\w+/,
   ],
-  path_traversal: [
+  // `../` split out as its own category so policy.allow_parent_traversal can
+  // relax exactly this one heuristic while the destructive-delete analyzer
+  // still denies deletes that leave the declared workspace.
+  parent_traversal: [
     /\.\.[\/\\]/,
+  ],
+  path_traversal: [
     /\/etc\/(passwd|shadow|hosts)/,
     /\/proc\/self\//,
     /\\windows\\system32/i,
@@ -128,9 +134,10 @@ function sha256(s) {
   return "sha256:" + crypto.createHash("sha256").update(s).digest("hex");
 }
 
-function scanValue(val, findings, path = "<root>") {
+function scanValue(val, findings, path = "<root>", skipCats = null) {
   if (typeof val === "string") {
     for (const [cat, pats] of Object.entries(INJECTION_PATTERNS)) {
+      if (skipCats && skipCats.has(cat)) continue;
       for (const pat of pats) {
         if (pat.test(val)) {
           findings.push(`${path}: ${cat}`);
@@ -146,9 +153,9 @@ function scanValue(val, findings, path = "<root>") {
     else if (val < 0 && !/offset|delta|diff|change/i.test(path)) findings.push(`${path}: negative_value`);
   } else if (val && typeof val === "object") {
     if (Array.isArray(val)) {
-      val.forEach((v, i) => scanValue(v, findings, `${path}[${i}]`));
+      val.forEach((v, i) => scanValue(v, findings, `${path}[${i}]`, skipCats));
     } else {
-      for (const [k, v] of Object.entries(val)) scanValue(v, findings, path === "<root>" ? k : `${path}.${k}`);
+      for (const [k, v] of Object.entries(val)) scanValue(v, findings, path === "<root>" ? k : `${path}.${k}`, skipCats);
     }
   }
 }
@@ -169,11 +176,39 @@ function structureCheck(call, policy) {
   return { ok: true };
 }
 
-function securityCheck(call) {
+function securityCheck(call, policy) {
   const findings = [];
-  scanValue(call.arguments || {}, findings);
+  scanValue(call.arguments || {}, findings, "<root>", policy.allow_parent_traversal ? new Set(["parent_traversal"]) : null);
+  addDestructiveDeleteFindings(call, policy, findings);
   if (findings.length) return { ok: false, reason: findings.slice(0, 5).join("; "), findings };
   return { ok: true, findings: [] };
+}
+
+// Deterministic pre-execution rule (no LLM): a delete command whose target is
+// a profile folder / 8.3 short name / filesystem root / system tree, or a `..`
+// target that cannot be resolved inside the declared workspace, is denied.
+// Independently, a caller that declares `scopes` without "delete" may not issue
+// any delete command at all — this is how a harness makes a "read-only
+// research" sub-agent read-only at the enforcement point instead of by brief.
+// Limits: text-level analysis; variable targets and runtime-built paths are
+// not resolved (see src/destructive_path.js).
+function addDestructiveDeleteFindings(call, policy, findings) {
+  const scopes = call.caller && Array.isArray(call.caller.scopes) ? call.caller.scopes : null;
+  const opts = { cwd: policy.cwd, workspace: policy.workspace, allDeletes: !!scopes };
+
+  const record = (path) => (f) => {
+    if (f.protected) findings.push(`${path}: destructive_path(${f.why}) <- ${f.target}`);
+    else if (scopes && !scopes.includes("delete")) findings.push(`${path}: scope_violation <- ${f.kind} ${f.target}`);
+  };
+
+  const collect = (val, path) => {
+    if (typeof val === "string") destructive.analyzeDestructiveDelete(val, opts).forEach(record(path));
+    else if (Array.isArray(val) && val.length && val.every((x) => typeof x === "string"))
+      destructive.analyzeDestructiveDelete(val, opts).forEach(record(path));
+    else if (val && typeof val === "object")
+      for (const [k, v] of Object.entries(val)) collect(v, path === "<root>" ? k : `${path}.${k}`);
+  };
+  collect(call.arguments || {}, "<root>");
 }
 
 function identityCheck(call, policy) {
@@ -237,7 +272,7 @@ function verifyCall(call, policyOverride) {
   const checks = [
     ["Structure", () => structureCheck(call, policy)],
     ["Schema", () => schemaCheck(call, policy)],
-    ["Security", () => securityCheck(call)],
+    ["Security", () => securityCheck(call, policy)],
     ["Identity", () => identityCheck(call, policy)],
   ];
 
@@ -740,4 +775,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { verifyCall, auditMcpConfig, verifyIntentBinding, receipts, tamper };
+module.exports = { verifyCall, auditMcpConfig, verifyIntentBinding, receipts, tamper, destructive };

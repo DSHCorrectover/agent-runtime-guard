@@ -1,17 +1,28 @@
 name: CI
 
+# History: this workflow was red for every run between 2026-11-15 and 2026-11-17
+# (`npm ci` in a repo with no lockfile can never succeed), and the push trigger
+# was later corrupted to a branch literally named "ain]". Rewritten per
+# tools/CI-HARDENING.md: pipefail everywhere, no error swallowing, the files
+# that were tested must be the files that ship, and a green run with no
+# artifacts is a failure.
 on:
-  pull_request:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -19,5 +30,33 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - run: npm ci
-      - run: npm test
+      - name: Test suite (zero runtime dependencies — no install step, no lockfile)
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          node --version | tee artifacts/versions.txt
+          node test/run-tests.js 2>&1 | tee artifacts/test-output.txt
+      - name: Packed package contains what was tested
+        run: |
+          set -euo pipefail
+          npm pack --dry-run --json > artifacts/pack.json
+          node -e '
+            const fs = require("fs");
+            const packed = JSON.parse(fs.readFileSync("artifacts/pack.json", "utf8"))[0];
+            const files = packed.files.map((f) => f.path);
+            for (const need of ["package.json", "server.json", "LICENSE", "src/index.js",
+                                "src/destructive_path.js", "src/receipts.js", "test/run-tests.js"]) {
+              if (!files.includes(need)) { console.error("MISSING IN PACK:", need); process.exit(1); }
+            }
+            console.log("pack ok:", files.length, "files");'
+      - name: Artifact assertion (a green run with no artifacts is worse than a failure)
+        run: |
+          set -euo pipefail
+          test -n "$(ls -A artifacts)"
+          test -s artifacts/test-output.txt
+          grep -Eq '^ +[0-9]+/[0-9]+ PASS$' artifacts/test-output.txt
+          node -e '
+            const out = require("fs").readFileSync("artifacts/test-output.txt", "utf8");
+            const m = out.match(/^ +(\d+)\/(\d+) PASS$/m);
+            if (!m || m[1] !== m[2]) { console.error("not all tests passed:", m && m[0]); process.exit(1); }'
+          test -s artifacts/pack.json
