@@ -62,8 +62,8 @@ jobs:
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
         run: |
           set -euo pipefail
-          PKG=node -p "require('./package.json').name"
-          VER=node -p "require('./package.json').version"
+          PKG="$(node -p "require('./package.json').name")"
+          VER="$(node -p "require('./package.json').version")"
           if npm view "$PKG@$VER" version >/dev/null 2>&1; then
             echo "already on npm: $PKG@$VER — not publishing again"; exit 0
           fi
@@ -116,8 +116,8 @@ jobs:
         if: ${{ github.event_name == 'push' || inputs.dry_run == false }}
         run: |
           set -euo pipefail
-          PKG=node -p "require('./package.json').name"
-          VER=node -p "require('./package.json').version"
+          PKG="$(node -p "require('./package.json').name")"
+          VER="$(node -p "require('./package.json').version")"
           if npm view "$PKG@$VER" version >/dev/null 2>&1; then
             echo "already on npm: $PKG@$VER — not publishing again"; exit 0
           fi
