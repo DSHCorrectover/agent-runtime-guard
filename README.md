@@ -2,6 +2,12 @@
 
 **The gap:** your agent control plane does authentication and policy — but nothing proves a tool call stayed inside the authorization actually granted, in a form your auditor can re-verify offline. **This SDK issues the signed receipt for every call that closes that gap** (Ed25519, RFC 8785 canonical JSON, hash-chained).
 
+### Paid — Sprint Verification
+
+Single-scope authorization evidence check. **Fixed price: $4,800.** Deliverable: signed, offline-reproducible evidence pack + written conclusion. Prepayment after scope confirmation; asynchronous only.
+
+→ [Open a Sprint Inquiry issue](https://github.com/DSHCorrectover/correctover-scan/issues/new?template=sprint-inquiry.yml) · or email wangguigui@correctover.com with the exact scope.
+
 → [**Reproducibility Pilot — two slots this quarter, request via issue**](https://github.com/DSHCorrectover/correctover-scan/issues/new?template=pilot-request.yml) · [Engagement details](https://dshcorrectover.github.io/correctover-recovery-admission/services.html)
 
 [![IETF Internet-Draft](https://img.shields.io/badge/IETF-draft--correctover--ccs-blue)](https://datatracker.ietf.org/doc/draft-correctover-ccs/)
