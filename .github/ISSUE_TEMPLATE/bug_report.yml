@@ -1,0 +1,42 @@
+name: Bug report
+description: A replay or verdict that does not match what we published (or a defect in the tooling)
+labels: [bug]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of report is this?
+      options:
+        - My replay disagrees with published verdicts
+        - Tooling defect (checker / verifier / script)
+        - Documentation / manifest mismatch
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pinned commit / release you ran
+      placeholder: e.g. 79df59f or v1.4.0
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: OS, python/node version, architecture
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Exact reproduction command(s)
+      placeholder: paste the commands you ran, unmodified
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Output / verification report
+      placeholder: paste verification-report.json or command output
+    validations:
+      required: true
