@@ -1,5 +1,7 @@
 # Agent Runtime Guard
 
+<p align="center"><img src="assets/social-preview.png" alt="Correctover — independently verifiable verdict data for AI agent actions" width="720"></p>
+
 **The gap:** your agent control plane does authentication and policy — but nothing proves a tool call stayed inside the authorization actually granted, in a form your auditor can re-verify offline. **This SDK issues the signed receipt for every call that closes that gap** (Ed25519, RFC 8785 canonical JSON, hash-chained).
 
 ### Paid — Sprint Verification
