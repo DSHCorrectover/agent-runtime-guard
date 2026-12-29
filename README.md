@@ -238,3 +238,7 @@ Vectors live in `test/run-tests.js`; every row above is asserted there.
 ## License
 
 Elastic License 2.0 (ELv2). See [LICENSE](LICENSE).
+
+---
+
+**Want an independent verdict on your agent's actions?** [Open an Audit Request](https://github.com/DSHCorrectover/agent-audit-hub/issues/new?template=audit-request.yml) or a [Data Request](https://github.com/DSHCorrectover/agent-audit-hub/issues/new?template=data-request.yml) — offline-replayable evidence packs, no opinions. First-time audit requests are free while the registry is in beta.
