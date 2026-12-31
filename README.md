@@ -241,4 +241,6 @@ Elastic License 2.0 (ELv2). See [LICENSE](LICENSE).
 
 ---
 
+**Need the data, not the tool?** Licensable datasets behind this project — census (42,163 servers, weekly supply), 229,827-vector ECR verdict library, DOI-anchored divergence baselines — plus verdicts feed and CI conformance gates: [Buy Sheet](https://correctover.pages.dev/buy-sheet).
+
 **Want an independent verdict on your agent's actions?** [Open an Audit Request](https://github.com/DSHCorrectover/agent-audit-hub/issues/new?template=audit-request.yml) or a [Data Request](https://github.com/DSHCorrectover/agent-audit-hub/issues/new?template=data-request.yml) — offline-replayable evidence packs, no opinions. First-time audit requests are free while the registry is in beta.
